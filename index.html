@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventQR – Check-in sự kiện bằng QR Code</title>
+  <meta name="description" content="Quản lý check-in sự kiện nhanh chóng và chuyên nghiệp bằng mã QR. Tạo event, quét vé, thống kê khách mời theo thời gian thực." />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --purple: #7C3AED;
+      --purple-light: #A78BFA;
+      --purple-dark: #4C1D95;
+      --bg: #0A0A12;
+      --card: #13131F;
+      --border: rgba(255,255,255,0.08);
+      --text: #F1F0FF;
+      --muted: rgba(241,240,255,0.55);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* ── Nav ── */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 5%;
+      height: 64px;
+      background: rgba(10,10,18,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; }
+    .nav-logo svg { width: 32px; height: 32px; }
+    .btn-nav {
+      background: var(--purple); color: #fff;
+      padding: 8px 20px; border-radius: 100px;
+      font-size: 0.9rem; font-weight: 600;
+      text-decoration: none;
+      transition: opacity .2s;
+    }
+    .btn-nav:hover { opacity: .85; }
+
+    /* ── Hero ── */
+    .hero {
+      text-align: center;
+      padding: 100px 5% 80px;
+      background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(124,58,237,.35) 0%, transparent 70%);
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(124,58,237,.18);
+      border: 1px solid rgba(124,58,237,.4);
+      color: var(--purple-light);
+      font-size: .78rem; font-weight: 600; letter-spacing: .06em;
+      padding: 5px 14px; border-radius: 100px;
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: clamp(2.4rem, 6vw, 4.2rem);
+      font-weight: 800; line-height: 1.15;
+      letter-spacing: -.02em;
+      margin-bottom: 20px;
+    }
+    .hero h1 span { color: var(--purple-light); }
+    .hero p {
+      font-size: 1.15rem; color: var(--muted);
+      max-width: 520px; margin: 0 auto 40px;
+    }
+    .hero-cta {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--purple); color: #fff;
+      padding: 14px 32px; border-radius: 100px;
+      font-size: 1rem; font-weight: 700;
+      text-decoration: none;
+      box-shadow: 0 0 40px rgba(124,58,237,.45);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .hero-cta:hover { transform: translateY(-2px); box-shadow: 0 0 60px rgba(124,58,237,.6); }
+    .hero-cta svg { width: 20px; height: 20px; }
+
+    /* ── Features ── */
+    .section { padding: 80px 5%; }
+    .section-title {
+      text-align: center;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-weight: 800; margin-bottom: 12px;
+    }
+    .section-sub { text-align: center; color: var(--muted); margin-bottom: 56px; font-size: 1.05rem; }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      max-width: 1100px; margin: 0 auto;
+    }
+    .feat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      transition: border-color .2s, transform .2s;
+    }
+    .feat:hover { border-color: rgba(124,58,237,.4); transform: translateY(-4px); }
+    .feat-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: rgba(124,58,237,.15);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; margin-bottom: 18px;
+    }
+    .feat h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: 8px; }
+    .feat p { color: var(--muted); font-size: .9rem; line-height: 1.65; }
+
+    /* ── How it works ── */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 32px;
+      max-width: 900px; margin: 0 auto;
+      counter-reset: step;
+    }
+    .step { text-align: center; counter-increment: step; }
+    .step::before {
+      content: counter(step);
+      display: block; width: 48px; height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+      color: #fff; font-weight: 800; font-size: 1.1rem;
+      line-height: 48px; margin: 0 auto 16px;
+    }
+    .step h3 { font-size: .95rem; font-weight: 700; margin-bottom: 8px; }
+    .step p { color: var(--muted); font-size: .85rem; }
+
+    /* ── CTA band ── */
+    .cta-band {
+      margin: 20px 5% 80px;
+      background: linear-gradient(135deg, #4C1D95 0%, #7C3AED 100%);
+      border-radius: 28px;
+      padding: 60px 40px;
+      text-align: center;
+    }
+    .cta-band h2 { font-size: clamp(1.5rem, 4vw, 2.2rem); font-weight: 800; margin-bottom: 12px; }
+    .cta-band p { color: rgba(255,255,255,.75); margin-bottom: 32px; font-size: 1.05rem; }
+    .btn-white {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #fff; color: var(--purple-dark);
+      padding: 13px 30px; border-radius: 100px;
+      font-size: .95rem; font-weight: 700;
+      text-decoration: none;
+      transition: opacity .2s;
+    }
+    .btn-white:hover { opacity: .9; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 5%;
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+      color: var(--muted); font-size: .85rem;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="nav-logo">
+    <svg viewBox="0 0 32 32" fill="none">
+      <rect width="32" height="32" rx="8" fill="#7C3AED"/>
+      <rect x="6" y="6" width="8" height="8" rx="1.5" fill="white"/>
+      <rect x="18" y="6" width="8" height="8" rx="1.5" fill="white"/>
+      <rect x="6" y="18" width="8" height="8" rx="1.5" fill="white"/>
+      <rect x="18" y="18" width="3" height="3" rx=".5" fill="white"/>
+      <rect x="23" y="18" width="3" height="3" rx=".5" fill="white"/>
+      <rect x="18" y="23" width="3" height="3" rx=".5" fill="white"/>
+      <rect x="23" y="23" width="3" height="3" rx=".5" fill="white"/>
+    </svg>
+    EventQR
+  </div>
+  <a class="btn-nav" href="https://apps.apple.com/app/eventqr/id6762772080">Tải về miễn phí</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="badge">✦ Dành cho iOS</div>
+  <h1>Check-in sự kiện<br/><span>nhanh hơn, thông minh hơn</span></h1>
+  <p>Tạo event, quản lý khách mời, quét QR tại cổng — tất cả trong một ứng dụng miễn phí.</p>
+  <a class="hero-cta" href="https://apps.apple.com/app/eventqr/id6762772080">
+    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M14.5 10.5c0-2.5 2-3.7 2.1-3.8-1.2-1.7-3-1.9-3.6-1.9-1.5-.2-3 .9-3.8.9-.8 0-2-.9-3.3-.8C4.3 5 2.7 5.9 1.8 7.4c-1.8 3.1-.5 7.8 1.3 10.3.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.3.8 1.4 0 2.3-1.3 3.1-2.5.9-1.4 1.3-2.8 1.4-2.9-.1-.1-2.9-1.1-2.9-3.9z"/></svg>
+    Tải trên App Store
+  </a>
+</section>
+
+<!-- Features -->
+<section class="section">
+  <h2 class="section-title">Mọi thứ bạn cần cho sự kiện</h2>
+  <p class="section-sub">Từ khâu chuẩn bị đến khi sự kiện kết thúc</p>
+  <div class="features">
+    <div class="feat">
+      <div class="feat-icon">👥</div>
+      <h3>Quản lý khách mời</h3>
+      <p>Thêm danh sách công ty & khách theo nhóm. Tìm kiếm và lọc nhanh chóng.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">📱</div>
+      <h3>Quét QR tức thì</h3>
+      <p>Nhận diện mã QR trong 1 giây. Tự động phát hiện trùng lặp, thông báo màu sắc rõ ràng.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">📊</div>
+      <h3>Thống kê realtime</h3>
+      <p>Số đã đến, chưa đến, tổng doanh nghiệp — cập nhật ngay khi có scan mới.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔗</div>
+      <h3>Làm việc nhóm</h3>
+      <p>Chia sẻ mã event để nhiều thiết bị quét đồng thời. Không cần tạo tài khoản.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">📄</div>
+      <h3>Xuất báo cáo CSV</h3>
+      <p>Tải về file CSV đầy đủ sau sự kiện để phân tích hoặc lưu trữ.</p>
+    </div>
+    <div class="feat">
+      <div class="feat-icon">🔍</div>
+      <h3>Giải mã QR bất kỳ</h3>
+      <p>WiFi, vCard, Website, Email, Điện thoại, SMS, PDF — đọc và xử lý ngay.</p>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="section" style="background: rgba(255,255,255,.02); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+  <h2 class="section-title">Bắt đầu trong 3 bước</h2>
+  <p class="section-sub">Không cần đăng ký — mở app là dùng được ngay</p>
+  <div class="steps">
+    <div class="step">
+      <h3>Tạo sự kiện</h3>
+      <p>Nhập tên event và nhận mã tham gia để chia sẻ với team.</p>
+    </div>
+    <div class="step">
+      <h3>Thêm khách mời</h3>
+      <p>Nhập danh sách công ty và khách. Hệ thống tự tạo QR riêng cho từng người.</p>
+    </div>
+    <div class="step">
+      <h3>Quét & theo dõi</h3>
+      <p>Dùng camera để quét QR tại cổng. Xem thống kê realtime ngay trên màn hình.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<div class="cta-band">
+  <h2>Sẵn sàng cho sự kiện tiếp theo?</h2>
+  <p>Miễn phí hoàn toàn. Không quảng cáo. Không cần đăng ký.</p>
+  <a class="btn-white" href="https://apps.apple.com/app/eventqr/id6762772080">
+    Tải EventQR miễn phí →
+  </a>
+</div>
+
+<!-- Footer -->
+<footer>
+  <span>© 2025 Viet-Duc Le · EventQR</span>
+  <div style="display:flex;gap:20px">
+    <a href="https://github.com/duclvq/eventqr-support">Hỗ trợ</a>
+    <a href="https://github.com/duclvq/eventqr-support#privacy-policy">Chính sách bảo mật</a>
+    <a href="mailto:ducleviet270@gmail.com">Liên hệ</a>
+  </div>
+</footer>
+
+</body>
+</html>
